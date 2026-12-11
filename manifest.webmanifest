@@ -1,0 +1,9 @@
+{
+  "name": "Private Desk · 私人早晚报",
+  "short_name": "早晚报",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#F4F5F7",
+  "theme_color": "#1D4ED8",
+  "lang": "zh-CN"
+}

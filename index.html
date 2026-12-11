@@ -1,0 +1,885 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<meta name="apple-mobile-web-app-title" content="Private Desk" />
+<meta name="theme-color" content="#F5F5F7" media="(prefers-color-scheme: light)" />
+<meta name="theme-color" content="#0F1115" media="(prefers-color-scheme: dark)" />
+<title>Private Desk · 私人早晚报</title>
+<link rel="manifest" href="manifest.webmanifest" />
+<style>
+  :root {
+    --bg: #F4F5F7;
+    --surface: #FFFFFF;
+    --surface-soft: #F8F9FB;
+    --border: rgba(15, 23, 42, 0.08);
+    --divider: #ECEEF2;
+    --text: #1F2329;
+    --text-strong: #111827;
+    --text-muted: #6B7280;
+    --text-subtle: #9CA3AF;
+    --accent: #1D4ED8;
+    --accent-soft: rgba(29, 78, 216, 0.08);
+    --pill-bg: #F3F4F6;
+    --pill-text: #4B5563;
+    --quote-border: #D8DEE9;
+    --quote-text: #5C6574;
+    --shadow: 0 2px 18px rgba(15, 23, 42, 0.055);
+    --font-scale: 1;
+  }
+
+  [data-theme="dark"] {
+    --bg: #0E1014;
+    --surface: #171A21;
+    --surface-soft: #1E222C;
+    --border: rgba(255, 255, 255, 0.08);
+    --divider: rgba(255, 255, 255, 0.07);
+    --text: #D9DEE7;
+    --text-strong: #F3F6FA;
+    --text-muted: #9AA4B2;
+    --text-subtle: #6E7787;
+    --accent: #60A5FA;
+    --accent-soft: rgba(96, 165, 250, 0.14);
+    --pill-bg: #232834;
+    --pill-text: #C5CDD9;
+    --quote-border: #384152;
+    --quote-text: #9BA5B5;
+    --shadow: 0 4px 24px rgba(0, 0, 0, 0.35);
+  }
+
+  [data-size="sm"] { --font-scale: 0.94; }
+  [data-size="md"] { --font-scale: 1; }
+  [data-size="lg"] { --font-scale: 1.12; }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: "PingFang SC", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    min-height: 100vh;
+    transition: background 0.2s ease, color 0.2s ease;
+  }
+
+  /* Lock Screen */
+  #lock-view {
+    display: none;
+    min-height: 100vh;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+  .lock-card {
+    width: 100%;
+    max-width: 380px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 32px 26px;
+    box-shadow: var(--shadow);
+    text-align: center;
+  }
+  .lock-badge {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1.6px;
+    color: var(--accent);
+    background: var(--accent-soft);
+    padding: 4px 10px;
+    border-radius: 999px;
+    margin-bottom: 14px;
+  }
+  .lock-title {
+    font-size: 22px;
+    font-weight: 800;
+    color: var(--text-strong);
+    margin-bottom: 8px;
+  }
+  .lock-desc {
+    font-size: 13.5px;
+    color: var(--text-muted);
+    margin-bottom: 22px;
+    line-height: 1.5;
+  }
+  .lock-input {
+    width: 100%;
+    padding: 12px 14px;
+    font-size: 16px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: var(--surface-soft);
+    color: var(--text-strong);
+    outline: none;
+    text-align: center;
+    letter-spacing: 2px;
+    margin-bottom: 12px;
+  }
+  .lock-input:focus { border-color: var(--accent); }
+  .lock-btn {
+    width: 100%;
+    padding: 12px;
+    border-radius: 12px;
+    border: none;
+    background: var(--accent);
+    color: #fff;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .lock-err {
+    margin-top: 10px;
+    font-size: 13px;
+    color: #EF4444;
+    min-height: 18px;
+  }
+
+  /* App Shell */
+  #app-view { display: none; }
+
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    background: color-mix(in srgb, var(--bg) 82%, transparent);
+    border-bottom: 1px solid var(--border);
+  }
+  .topbar-inner {
+    max-width: 1120px;
+    margin: 0 auto;
+    height: 54px;
+    padding: 0 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 800;
+    font-size: 15px;
+    letter-spacing: -0.2px;
+    color: var(--text-strong);
+    white-space: nowrap;
+  }
+  .brand-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 3px;
+    background: var(--accent);
+  }
+  .mobile-select {
+    flex: 1;
+    max-width: 210px;
+    height: 34px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text-strong);
+    padding: 0 10px;
+    font-size: 13px;
+    font-weight: 500;
+    outline: none;
+  }
+  .controls {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .ctrl-btn {
+    height: 32px;
+    padding: 0 10px;
+    border-radius: 9px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text-muted);
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    transition: all 0.15s ease;
+  }
+  .ctrl-btn:hover { color: var(--text-strong); border-color: var(--accent); }
+
+  /* Layout */
+  .layout {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 16px 12px 56px;
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+
+  .sidebar { display: none; }
+
+  @media (min-width: 960px) {
+    .mobile-select { display: none; }
+    .layout {
+      padding: 28px 24px 72px;
+      grid-template-columns: 272px minmax(0, 760px);
+      justify-content: center;
+      align-items: start;
+      gap: 28px;
+    }
+    .sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      position: sticky;
+      top: 76px;
+      max-height: calc(100vh - 96px);
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+  }
+
+  .side-panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 14px 12px;
+    box-shadow: var(--shadow);
+  }
+  .side-heading {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1.2px;
+    color: var(--text-subtle);
+    padding: 0 8px 8px;
+    text-transform: uppercase;
+  }
+  .issue-list, .toc-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .issue-btn {
+    width: 100%;
+    text-align: left;
+    border: none;
+    background: transparent;
+    padding: 8px 10px;
+    border-radius: 10px;
+    cursor: pointer;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 13.5px;
+    transition: background 0.15s ease;
+  }
+  .issue-btn:hover { background: var(--surface-soft); }
+  .issue-btn.active {
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .issue-tag {
+    font-size: 11px;
+    padding: 1px 6px;
+    border-radius: 6px;
+    background: var(--pill-bg);
+    color: var(--text-muted);
+    flex-shrink: 0;
+  }
+  .issue-btn.active .issue-tag {
+    background: var(--accent);
+    color: #fff;
+  }
+  .toc-link {
+    display: block;
+    padding: 6px 8px;
+    border-radius: 8px;
+    text-decoration: none;
+    color: var(--text-muted);
+    font-size: 12.8px;
+    line-height: 1.4;
+    transition: all 0.15s ease;
+  }
+  .toc-link:hover {
+    background: var(--surface-soft);
+    color: var(--text-strong);
+  }
+  .toc-num {
+    color: var(--accent);
+    font-weight: 700;
+    margin-right: 4px;
+  }
+
+  /* Main Magazine Card */
+  .paper {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 24px 20px 26px;
+    box-shadow: var(--shadow);
+  }
+  @media (min-width: 640px) {
+    .paper { padding: 36px 40px 40px; }
+  }
+
+  .masthead {
+    padding-bottom: 18px;
+    margin-bottom: 20px;
+    border-bottom: 2px solid var(--text-strong);
+  }
+  .mast-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+  }
+  .mast-tag {
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 1.6px;
+    color: var(--accent);
+  }
+  .mast-meta {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-subtle);
+    background: var(--pill-bg);
+    padding: 2px 9px;
+    border-radius: 999px;
+  }
+  .mast-title-row {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 10px 12px;
+  }
+  .mast-title {
+    font-size: calc(27px * var(--font-scale));
+    font-weight: 800;
+    letter-spacing: -0.4px;
+    color: var(--text-strong);
+    line-height: 1.2;
+  }
+  .mast-date {
+    font-size: calc(15px * var(--font-scale));
+    font-weight: 500;
+    color: var(--text-muted);
+  }
+
+  .lead-box {
+    background: var(--surface-soft);
+    border-left: 4px solid var(--accent);
+    border-radius: 0 12px 12px 0;
+    padding: 15px 16px;
+    margin-bottom: 24px;
+  }
+  .lead-box .body-p {
+    font-size: calc(15.2px * var(--font-scale));
+    line-height: 1.78;
+    color: var(--text);
+  }
+  .key-takeaway {
+    font-weight: 700;
+    color: var(--text-strong);
+  }
+
+  .section-divider {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 26px 0 16px;
+    font-size: 12.5px;
+    font-weight: 700;
+    letter-spacing: 0.6px;
+    color: var(--accent);
+  }
+  .section-divider::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: var(--divider);
+  }
+
+  .item {
+    padding-bottom: 20px;
+    margin-bottom: 20px;
+    border-bottom: 1px solid var(--divider);
+    scroll-margin-top: 72px;
+  }
+  .item:last-of-type {
+    border-bottom: none;
+    padding-bottom: 4px;
+    margin-bottom: 8px;
+  }
+  .item-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .item-title {
+    font-size: calc(17.5px * var(--font-scale));
+    font-weight: 750;
+    line-height: 1.44;
+    color: var(--text-strong);
+    letter-spacing: -0.15px;
+  }
+  .item-num {
+    color: var(--accent);
+    font-weight: 800;
+    margin-right: 3px;
+  }
+  .copy-btn {
+    flex-shrink: 0;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text-subtle);
+    border-radius: 7px;
+    padding: 3px 8px;
+    font-size: 11.5px;
+    cursor: pointer;
+    margin-top: 2px;
+    transition: all 0.15s ease;
+  }
+  .copy-btn:hover { color: var(--accent); border-color: var(--accent); }
+
+  .body-p {
+    font-size: calc(15.2px * var(--font-scale));
+    line-height: 1.8;
+    color: var(--text);
+    margin-bottom: 10px;
+    word-break: break-word;
+  }
+  .body-p:last-child { margin-bottom: 0; }
+
+  .orig-quote {
+    display: block;
+    margin-top: 7px;
+    padding-left: 11px;
+    border-left: 2.5px solid var(--quote-border);
+    font-size: calc(13.6px * var(--font-scale));
+    line-height: 1.62;
+    color: var(--quote-text);
+  }
+  .orig-label {
+    color: var(--text-subtle);
+    font-weight: 500;
+  }
+
+  .source-row {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-left: 4px;
+    vertical-align: baseline;
+  }
+  .source-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 12.2px;
+    font-weight: 500;
+    color: var(--pill-text);
+    background: var(--pill-bg);
+    padding: 1.5px 8px 1.5px 4.5px;
+    border-radius: 6px;
+    line-height: 1.45;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: transform 0.12s ease, opacity 0.12s ease;
+  }
+  a.source-pill:hover {
+    color: var(--accent);
+    transform: translateY(-1px);
+  }
+  .source-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 15px;
+    height: 15px;
+    border-radius: 4px;
+    font-size: 10px;
+    font-weight: 700;
+    color: #fff;
+    background: #4B5563;
+    flex-shrink: 0;
+  }
+  .src-x .source-icon { background: #111827; font-size: 10.5px; }
+  .src-caixin .source-icon { background: #1D4ED8; }
+  .src-econ .source-icon { background: #DC2626; }
+  .src-wsj .source-icon { background: #1E293B; }
+  .src-wscn .source-icon { background: #0284C7; }
+  .src-cls .source-icon { background: #E11D48; }
+  .src-zsxq .source-icon { background: #0D9488; }
+  .src-wx .source-icon { background: #16A34A; }
+  .src-gh .source-icon { background: #24292F; }
+  .src-yt .source-icon { background: #EF4444; font-size: 8.5px; }
+  .src-bili .source-icon { background: #EC4899; }
+  .src-ai .source-icon { background: #7C3AED; }
+  .src-xhs .source-icon { background: #FF2442; }
+
+  .paper-footer {
+    margin-top: 24px;
+    padding-top: 16px;
+    border-top: 1px solid var(--divider);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    font-size: 12.5px;
+    color: var(--text-subtle);
+  }
+  .nav-btns { display: flex; gap: 8px; }
+  .nav-btn {
+    padding: 6px 12px;
+    border-radius: 9px;
+    border: 1px solid var(--border);
+    background: var(--surface-soft);
+    color: var(--text);
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .nav-btn:disabled { opacity: 0.4; cursor: default; }
+
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(16px);
+    background: #111827;
+    color: #fff;
+    padding: 8px 16px;
+    border-radius: 999px;
+    font-size: 13px;
+    opacity: 0;
+    pointer-events: none;
+    transition: all 0.2s ease;
+    z-index: 99;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+  <div id="lock-view">
+    <div class="lock-card">
+      <div class="lock-badge">PRIVATE DESK</div>
+      <h1 class="lock-title">私人早晚报</h1>
+      <p class="lock-desc">端到端加密托管，仅限本人阅读。<br />输入一次口令后本设备自动记住。</p>
+      <input id="pass-input" class="lock-input" type="password" placeholder="输入访问口令" autocomplete="current-password" />
+      <button id="unlock-btn" class="lock-btn">解锁阅读</button>
+      <div id="lock-err" class="lock-err"></div>
+    </div>
+  </div>
+
+  <div id="app-view">
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand"><span class="brand-dot"></span>Private Desk</div>
+        <select id="mobile-issue-select" class="mobile-select" aria-label="选择期数"></select>
+        <div class="controls">
+          <button id="size-btn" class="ctrl-btn" title="切换字号">A中</button>
+          <button id="theme-btn" class="ctrl-btn" title="切换深浅模式">夜间</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="layout">
+      <aside class="sidebar">
+        <div class="side-panel">
+          <div class="side-heading">期数归档</div>
+          <ul id="issue-list" class="issue-list"></ul>
+        </div>
+        <div class="side-panel">
+          <div class="side-heading">本期目录</div>
+          <ul id="toc-list" class="toc-list"></ul>
+        </div>
+      </aside>
+
+      <article id="paper" class="paper">
+        <p class="body-p" style="color:var(--text-muted)">正在解密加载…</p>
+      </article>
+    </main>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+<script>
+(() => {
+  const STORAGE_KEY = "private_desk_key_v1";
+  const THEME_KEY = "private_desk_theme";
+  const SIZE_KEY = "private_desk_size";
+
+  let currentKey = "";
+  let manifest = [];
+  let currentId = "";
+
+  const $ = (id) => document.getElementById(id);
+
+  function showToast(msg) {
+    const t = $("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    setTimeout(() => t.classList.remove("show"), 2000);
+  }
+
+  function applyTheme(theme) {
+    document.documentElement.setAttribute("data-theme", theme);
+    $("theme-btn").textContent = theme === "dark" ? "日间" : "夜间";
+    localStorage.setItem(THEME_KEY, theme);
+  }
+  const savedTheme = localStorage.getItem(THEME_KEY) || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+  applyTheme(savedTheme);
+  $("theme-btn").onclick = () => applyTheme(document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark");
+
+  const sizes = ["sm", "md", "lg"];
+  const sizeLabels = { sm: "A小", md: "A中", lg: "A大" };
+  function applySize(sz) {
+    document.documentElement.setAttribute("data-size", sz);
+    $("size-btn").textContent = sizeLabels[sz] || "A中";
+    localStorage.setItem(SIZE_KEY, sz);
+  }
+  applySize(localStorage.getItem(SIZE_KEY) || "md");
+  $("size-btn").onclick = () => {
+    const cur = document.documentElement.getAttribute("data-size") || "md";
+    applySize(sizes[(sizes.indexOf(cur) + 1) % sizes.length]);
+  };
+
+  function b64ToBytes(b64) {
+    const bin = atob(b64);
+    const arr = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+    return arr;
+  }
+
+  async function decryptPayload(enc, passphrase) {
+    const keyMat = await crypto.subtle.importKey(
+      "raw",
+      new TextEncoder().encode(passphrase),
+      "PBKDF2",
+      false,
+      ["deriveKey"]
+    );
+    const aesKey = await crypto.subtle.deriveKey(
+      { name: "PBKDF2", salt: b64ToBytes(enc.salt), iterations: enc.iterations || 100000, hash: "SHA-256" },
+      keyMat,
+      { name: "AES-GCM", length: 256 },
+      false,
+      ["decrypt"]
+    );
+    const plain = await crypto.subtle.decrypt(
+      { name: "AES-GCM", iv: b64ToBytes(enc.iv) },
+      aesKey,
+      b64ToBytes(enc.ciphertext)
+    );
+    return JSON.parse(new TextDecoder().decode(plain));
+  }
+
+  async function fetchEnc(path) {
+    const res = await fetch(path + "?t=" + Date.now(), { cache: "no-store" });
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    return await res.json();
+  }
+
+  function escapeHtml(s) {
+    return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+
+  function classifySource(raw) {
+    const s = raw.trim();
+    if (/@/.test(s) || /^X\b/i.test(s)) return { badge: "𝕏", cls: "src-x", label: s.replace(/^X[\s·•:：]*/i, "").trim() || "X" };
+    if (/财新/.test(s)) return { badge: "财", cls: "src-caixin", label: s };
+    if (/经济学人|Economist/i.test(s)) return { badge: "E", cls: "src-econ", label: s };
+    if (/华尔街日报|WSJ/i.test(s)) return { badge: "W", cls: "src-wsj", label: s };
+    if (/华尔街见闻/.test(s)) return { badge: "见", cls: "src-wscn", label: s };
+    if (/财联社/.test(s)) return { badge: "电", cls: "src-cls", label: s };
+    if (/知识星球|股楼大揭|房东|范小明|明哥/.test(s)) return { badge: "星", cls: "src-zsxq", label: s };
+    if (/GitHub/i.test(s)) return { badge: "G", cls: "src-gh", label: s };
+    if (/YouTube|最佳拍档|视野|美投|无限芝士|Links/i.test(s)) return { badge: "▶", cls: "src-yt", label: s };
+    if (/B站|哔哩|盐不能|峰哥|南半球|康哟喂/.test(s)) return { badge: "B", cls: "src-bili", label: s };
+    if (/小红书/.test(s)) return { badge: "红", cls: "src-xhs", label: s };
+    if (/公众号|今天看啥|南方周末|真实故事|一座独立屋|极昼|人物|三联|正面连接|差评|九边|卡兹克|量子位/.test(s)) return { badge: "微", cls: "src-wx", label: s.replace(/^公众号[\s·•:：]*/i, "").trim() };
+    if (/smol\.ai|Hacker News|HN|Buzzing|V2EX|NewsNow|即刻|知乎/i.test(s)) return { badge: "A", cls: "src-ai", label: s };
+    return { badge: "•", cls: "src-default", label: s };
+  }
+
+  function renderSourcePills(sources) {
+    if (!sources || !sources.length) return "";
+    const pills = sources.map((src) => {
+      const meta = classifySource(src.label);
+      const inner = `<span class="source-icon">${escapeHtml(meta.badge)}</span><span>${escapeHtml(meta.label)}</span>`;
+      if (src.url) {
+        return `<a class="source-pill ${meta.cls}" href="${escapeHtml(src.url)}" target="_blank" rel="noopener noreferrer">${inner} ↗</a>`;
+      }
+      return `<span class="source-pill ${meta.cls}">${inner}</span>`;
+    }).join("");
+    return `<span class="source-row">${pills}</span>`;
+  }
+
+  function renderBodyParagraph(p) {
+    let html = escapeHtml(p.text || "");
+    html = html.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer" style="color:var(--accent);text-decoration:none;border-bottom:1px solid currentColor;">$1</a>');
+    html = html.replace(/(今[天晚]最该记住的一点是[，,])([^。！？]*[。！？]?)/g, '<strong class="key-takeaway">$1$2</strong>');
+    html = html.replace(/(原帖说[，,])\s*([A-Za-z0-9“"'].*)$/, '<span class="orig-quote"><span class="orig-label">$1</span> $2</span>');
+    return `<p class="body-p">${html}${renderSourcePills(p.sources)}</p>`;
+  }
+
+  function renderIssue(issue) {
+    currentId = issue.id;
+    const isEvening = (issue.title || "").includes("晚");
+    const mastTag = isEvening ? "EVENING BRIEF" : "MORNING BRIEF";
+    document.title = `${issue.title} ${issue.date} · Private Desk`;
+
+    document.querySelectorAll(".issue-btn").forEach((b) => b.classList.toggle("active", b.dataset.id === issue.id));
+    $("mobile-issue-select").value = issue.id;
+
+    $("toc-list").innerHTML = (issue.items || []).map((it) =>
+      `<li><a class="toc-link" href="#item-${escapeHtml(it.num)}"><span class="toc-num">${escapeHtml(it.num)}.</span>${escapeHtml(it.title)}</a></li>`
+    ).join("");
+
+    const leadHtml = (issue.lead && issue.lead.length)
+      ? `<div class="lead-box">${issue.lead.map(renderBodyParagraph).join("")}</div>`
+      : "";
+
+    let lastSection = "";
+    const itemsHtml = (issue.items || []).map((it) => {
+      let secHtml = "";
+      if (it.section && it.section !== lastSection) {
+        lastSection = it.section;
+        secHtml = `<div class="section-divider">${escapeHtml(it.section)}</div>`;
+      }
+      return `${secHtml}
+      <section class="item" id="item-${escapeHtml(it.num)}">
+        <div class="item-head">
+          <h2 class="item-title"><span class="item-num">${escapeHtml(it.num)}.</span> ${escapeHtml(it.title)}</h2>
+          <button class="copy-btn" data-num="${escapeHtml(it.num)}" data-title="${escapeHtml(it.title)}">追问</button>
+        </div>
+        ${(it.paras || []).map(renderBodyParagraph).join("")}
+      </section>`;
+    }).join("");
+
+    const idx = manifest.findIndex((m) => m.id === issue.id);
+    const prevIssue = idx < manifest.length - 1 ? manifest[idx + 1] : null;
+    const nextIssue = idx > 0 ? manifest[idx - 1] : null;
+
+    $("paper").innerHTML = `
+      <header class="masthead">
+        <div class="mast-top">
+          <span class="mast-tag">${mastTag}</span>
+          <span class="mast-meta">共 ${(issue.items || []).length} 条</span>
+        </div>
+        <div class="mast-title-row">
+          <h1 class="mast-title">${escapeHtml(issue.title || "早报")}</h1>
+          <span class="mast-date">${escapeHtml(issue.date || "")}</span>
+        </div>
+      </header>
+      ${leadHtml}
+      ${itemsHtml}
+      <footer class="paper-footer">
+        <span>Private Desk · 点击「追问」可复制指令回微信深挖</span>
+        <div class="nav-btns">
+          <button class="nav-btn" id="btn-prev" ${prevIssue ? "" : "disabled"}>← 上一期</button>
+          <button class="nav-btn" id="btn-next" ${nextIssue ? "" : "disabled"}>下一期 →</button>
+        </div>
+      </footer>
+    `;
+
+    if (prevIssue) $("btn-prev").onclick = () => loadIssue(prevIssue.id);
+    if (nextIssue) $("btn-next").onclick = () => loadIssue(nextIssue.id);
+
+    document.querySelectorAll(".copy-btn").forEach((btn) => {
+      btn.onclick = async () => {
+        const txt = `展开第 ${btn.dataset.num} 条：${btn.dataset.title}`;
+        try {
+          await navigator.clipboard.writeText(txt);
+          showToast("已复制，切回微信粘贴即可深挖");
+        } catch {
+          showToast(txt);
+        }
+      };
+    });
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  async function loadIssue(id) {
+    try {
+      const enc = await fetchEnc(`data/${id}.enc.json`);
+      const issue = await decryptPayload(enc, currentKey);
+      renderIssue(issue);
+      const u = new URL(location.href);
+      u.searchParams.set("id", id);
+      history.replaceState(null, "", u.pathname + u.search);
+    } catch (e) {
+      showToast("加载该期失败：" + e.message);
+    }
+  }
+
+  async function tryUnlock(passphrase, silent = false) {
+    try {
+      const encManifest = await fetchEnc("data/manifest.enc.json");
+      manifest = await decryptPayload(encManifest, passphrase);
+      currentKey = passphrase;
+      localStorage.setItem(STORAGE_KEY, passphrase);
+
+      $("lock-view").style.display = "none";
+      $("app-view").style.display = "block";
+
+      $("issue-list").innerHTML = manifest.map((m) => `
+        <li>
+          <button class="issue-btn" data-id="${escapeHtml(m.id)}">
+            <span>${escapeHtml(m.dateShort || m.date)}</span>
+            <span class="issue-tag">${escapeHtml(m.typeLabel || "早报")}</span>
+          </button>
+        </li>`).join("");
+      document.querySelectorAll(".issue-btn").forEach((b) => { b.onclick = () => loadIssue(b.dataset.id); });
+
+      $("mobile-issue-select").innerHTML = manifest.map((m) =>
+        `<option value="${escapeHtml(m.id)}">${escapeHtml(m.dateShort || m.date)} · ${escapeHtml(m.typeLabel || "早报")}</option>`
+      ).join("");
+      $("mobile-issue-select").onchange = (e) => loadIssue(e.target.value);
+
+      const urlId = new URLSearchParams(location.search).get("id");
+      const targetId = (urlId && manifest.some((m) => m.id === urlId)) ? urlId : (manifest[0] && manifest[0].id);
+      if (targetId) await loadIssue(targetId);
+    } catch (e) {
+      if (!silent) $("lock-err").textContent = "口令不正确或数据加载失败";
+      $("lock-view").style.display = "flex";
+      $("app-view").style.display = "none";
+    }
+  }
+
+  const hashParams = new URLSearchParams(location.hash.replace(/^#/, ""));
+  const hashKey = hashParams.get("k");
+  if (hashKey) {
+    history.replaceState(null, "", location.pathname + location.search);
+    tryUnlock(hashKey, false);
+  } else {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved) tryUnlock(saved, true);
+    else $("lock-view").style.display = "flex";
+  }
+
+  $("unlock-btn").onclick = () => {
+    const v = $("pass-input").value.trim();
+    if (!v) return;
+    $("lock-err").textContent = "";
+    tryUnlock(v, false);
+  };
+  $("pass-input").addEventListener("keydown", (e) => { if (e.key === "Enter") $("unlock-btn").click(); });
+})();
+</script>
+</body>
+</html>
